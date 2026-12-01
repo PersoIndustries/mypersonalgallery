@@ -1,6 +1,6 @@
 import { useI18n } from '@/lib/i18n';
 import { createFileRoute, Link, Outlet, useNavigate } from "@tanstack/react-router";
-import { LayoutDashboard, MoonStar, Settings, Bell, Gem, Receipt } from "lucide-react";
+import { LayoutDashboard, MoonStar, Settings, Bell, Gem } from "lucide-react";
 import { useStore } from "@/lib/store";
 export const Route = createFileRoute("/_authenticated/dashboard")({
     head: () => ({
@@ -27,8 +27,7 @@ const links = [
     { to: "/dashboard/museums", label: "Museums", icon: MoonStar },
     { to: "/dashboard/settings", label: "Settings", icon: Settings },
     { to: "/dashboard/notifications", label: "Notifications", icon: Bell },
-    { to: "/dashboard/plans", label: "Plans", icon: Gem },
-    { to: "/dashboard/billing", label: "Billing", icon: Receipt },
+    { to: "/dashboard/plans", label: "Plans and billing", icon: Gem },
 ] as const;
 function DashboardLayout() {
     const { t } = useI18n();

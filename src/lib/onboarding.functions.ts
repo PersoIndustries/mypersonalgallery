@@ -21,7 +21,7 @@ export const updateOnboarding = createServerFn({ method: 'POST' }).middleware([r
   const prefs = (row.preferences ?? {}) as Record<string, Json>;
   const current = onboardingSchema.safeParse(prefs['onboarding'] ?? {});
   const next = { ...(current.success ? current.data : {}), ...data };
-  const { error: saveError } = await context.supabase.from('profiles').update({ preferences: { ...prefs, onboarding: next } as Json }).eq('user_id', context.userId).select('id').single();
+  const { error: saveError } = await context.supabase.from('profiles').update({ preferences: { ...prefs, onboarding: next } as NonNullable<Json> }).eq('user_id', context.userId).select('id').single();
   if (saveError) throw new Error('Unable to save onboarding');
   return next as Onboarding;
 });

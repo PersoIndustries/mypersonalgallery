@@ -47,18 +47,18 @@ export const mutateCatalog = createServerFn({method:'POST'}).middleware([require
   }
   if(data.action==='updateMuseum'){
     const p=data.data; const patch:Database['public']['Tables']['museums']['Update']={};
-    if(p.title!==undefined)patch.title=p.title;if(p.description!==undefined)patch.description=p.description;if(p.cover!==undefined)patch.cover=p.cover;if(p.category!==undefined)patch.category=p.category;if(p.isPublic!==undefined)patch.is_public=p.isPublic;if(p.features!==undefined || p.skin!==undefined){let base:Record<string,unknown>={};if(p.features===undefined || p.skin===undefined){const {data:cur,error:e}=await c.from('museums').select('features').eq('id',data.id).single();if(e) throw new Error(e.message);base=(cur.features??{}) as Record<string,unknown>;}patch.features={...base,...(p.features??{}),...(p.skin!==undefined?{skin:p.skin}:{skin:base['skin']})} as Json;}if(p.collections!==undefined)(patch as Record<string,unknown>)['collections']=p.collections;
+    if(p.title!==undefined)patch.title=p.title;if(p.description!==undefined)patch.description=p.description;if(p.cover!==undefined)patch.cover=p.cover;if(p.category!==undefined)patch.category=p.category;if(p.isPublic!==undefined)patch.is_public=p.isPublic;if(p.features!==undefined || p.skin!==undefined){let base:Record<string,unknown>={};if(p.features===undefined || p.skin===undefined){const {data:cur,error:e}=await c.from('museums').select('features').eq('id',data.id).single();if(e) throw new Error(e.message);base=(cur.features??{}) as Record<string,unknown>;}patch.features={...base,...(p.features??{}),...(p.skin!==undefined?{skin:p.skin}:{skin:base['skin']})} as NonNullable<Json>;}if(p.collections!==undefined)(patch as Record<string,unknown>)['collections']=p.collections;
     const {error}=await c.from('museums').update(patch).eq('id',data.id).select('id').single();if(error) throw new Error(error.message);return data.id;
   }
   if(data.action==='deleteMuseum' || data.action==='deleteObject'){
     const {error}=await c.from(data.action==='deleteMuseum'?'museums':'objects').delete().eq('id',data.id).select('id').single();if(error) throw new Error(error.message);return data.id;
   }
   if(data.action==='createObject'){
-    const uuid=crypto.randomUUID();const {error}=await c.from('objects').insert({id:uuid,museum_id:data.museumId,is_visible:data.data.isVisible ?? true,payload:data.data as Json});if(error) throw new Error(error.message);return uuid;
+    const uuid=crypto.randomUUID();const {error}=await c.from('objects').insert({id:uuid,museum_id:data.museumId,is_visible:data.data.isVisible ?? true,payload:data.data as NonNullable<Json>});if(error) throw new Error(error.message);return uuid;
   }
   if(data.action==='updateObject'){
     const {data:row,error:readError}=await c.from('objects').select('payload').eq('id',data.id).single();if(readError) throw new Error(readError.message);
-    const payload={...(row.payload as Record<string,Json>),...data.data}; const {error}=await c.from('objects').update({payload:payload as Json,...(data.data.isVisible!==undefined?{is_visible:data.data.isVisible}:{})}).eq('id',data.id).select('id').single();if(error) throw new Error(error.message);return data.id;
+    const payload={...(row.payload as Record<string,Json>),...data.data}; const {error}=await c.from('objects').update({payload:payload as NonNullable<Json>,...(data.data.isVisible!==undefined?{is_visible:data.data.isVisible}:{})}).eq('id',data.id).select('id').single();if(error) throw new Error(error.message);return data.id;
   }
   const patch:Database['public']['Tables']['profiles']['Update']={};const p=data.data;if(p.name!==undefined)patch.name=p.name;if(p.bio!==undefined)patch.bio=p.bio;if(p.avatar!==undefined)patch.avatar=p.avatar;if(p.location!==undefined)patch.location=p.location;if(p.country!==undefined)patch.country=p.country;
   const {error}=await c.from('profiles').update(patch).eq('user_id',context.userId).select('id').single();if(error) throw new Error(error.message);return context.userId;
@@ -70,6 +70,6 @@ export const getAdminTasks=createServerFn({method:'POST'}).middleware([requireSu
 export const saveAdminTasks=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(v=>z.array(taskSchema).max(1000).parse(v)).handler(async ({data,context})=>{
   const {data:admin,error}=await context.supabase.rpc('has_role',{_user_id:context.userId,_role:'admin'});if(error || !admin) throw new Error('Administrator access required');
   const {data:old,error:readError}=await context.supabase.from('dev_tasks').select('id');if(readError)throw new Error(readError.message);
-  if(data.length){const {error:err}=await context.supabase.from('dev_tasks').upsert(data.map(t=>({id:t.id,payload:t as unknown as Json})));if(err)throw new Error(err.message);}
+  if(data.length){const {error:err}=await context.supabase.from('dev_tasks').upsert(data.map(t=>({id:t.id,payload:t as unknown as NonNullable<Json>})));if(err)throw new Error(err.message);}
   const removed=(old ?? []).filter(t=>!data.some(n=>n.id===t.id)).map(t=>t.id);if(removed.length){const {error:err}=await context.supabase.from('dev_tasks').delete().in('id',removed);if(err)throw new Error(err.message);}
 });
