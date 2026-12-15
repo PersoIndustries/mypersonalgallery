@@ -28,3 +28,4 @@
 - Onboarding progress lives in profiles.preferences.onboarding via validated server functions; checklist steps derive from real catalogue data and only share/plans/tour flags are stored.
 - Netlify deploys from GitHub via netlify.toml, which sets NITRO_PRESET=netlify; Lovable sandbox builds ignore that variable and keep targeting Cloudflare, so both hosts coexist.
 - Plans and billing share one dashboard page (/dashboard/plans with BillingHistory); /dashboard/billing only redirects there so old links keep working.
+- Mobile installation uses a root-scoped standalone manifest and PNG icons derived from the existing moon logo; do not add an app-shell service worker unless offline support is explicitly requested, to avoid stale previews.

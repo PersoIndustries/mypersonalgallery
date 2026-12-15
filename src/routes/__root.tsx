@@ -99,6 +99,10 @@ export const Route = createRootRouteWithContext<{
         meta: [
             { charSet: "utf-8" },
             { name: "viewport", content: "width=device-width, initial-scale=1" },
+            { name: "theme-color", content: "#15132a" },
+            { name: "apple-mobile-web-app-capable", content: "yes" },
+            { name: "apple-mobile-web-app-status-bar-style", content: "default" },
+            { name: "apple-mobile-web-app-title", content: "Moon Collector" },
             { title: "Moon Collector — Digital museums for collectors" },
             {
                 name: "description",
@@ -110,6 +114,8 @@ export const Route = createRootRouteWithContext<{
         links: [
             { rel: "stylesheet", href: appCss },
             { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+            { rel: "manifest", href: "/manifest.webmanifest" },
+            { rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png", sizes: "180x180" },
             { rel: "preconnect", href: "https://fonts.googleapis.com" },
             { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
             {

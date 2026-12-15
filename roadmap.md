@@ -1,4 +1,5 @@
 # Platform improvements
+- [x] Configure mobile home-screen installation metadata and moon icons; browser verified manifest, iOS head tags and all PNG dimensions. Actual phone installation is unverified until deployment.
 - [ ] Review and verify platform-34 real invitation/recovery links; blocked without a fresh valid email link and external hosted auth settings access.
 - [ ] Review t2 real authentication and complete missing Google sign-in, keeping required signup country.
 - [ ] Review platform-43 image upload, persistence and previews; update DEV only after verification.
