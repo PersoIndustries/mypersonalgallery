@@ -1,6 +1,6 @@
 import { useI18n } from '@/lib/i18n';
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, Boxes, Eye, EyeOff, ExternalLink, FolderOpen, Globe, LayoutGrid, List, Lock, Pencil, Plus, Square, } from "lucide-react";
+import { ArrowLeft, BarChart3, Boxes, Eye, EyeOff, ExternalLink, FolderOpen, Globe, LayoutGrid, List, Lock, Pencil, Plus, Settings, Square, } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { EmptyState } from "@/components/cards";
@@ -33,9 +33,11 @@ export const Route = createFileRoute("/_authenticated/dashboard/museum/$museumId
             { name: "robots", content: "noindex" },
         ],
     }),
+    validateSearch: (s: Record<string, unknown>): { tab?: string } => (typeof s["tab"] === "string" ? { tab: s["tab"] } : {}),
     component: MuseumSetup,
 });
 type ObjectView = "list" | "grid" | "large";
+type MuseumTab = "objects" | "collections" | "stats" | "setup";
 const VIEW_KEY = "mooncollector.museumView";
 const OBJECT_VIEWS = [
     { id: "list", label: "List view", icon: List },
@@ -45,6 +47,10 @@ const OBJECT_VIEWS = [
 function MuseumSetup() {
     const { t } = useI18n();
     const { museumId } = Route.useParams();
+    const search = Route.useSearch();
+    const navigate = Route.useNavigate();
+    const tab: MuseumTab = search.tab === "collections" || search.tab === "stats" || search.tab === "setup" ? search.tab : "objects";
+    const setTab = (next: string) => void navigate({ to: ".", search: next === "objects" ? {} : { tab: next }, replace: true });
     const { getMuseum, objectsOf, updateMuseum, updateObject, currentUser } = useStore();
     const museum = getMuseum(museumId);
     const [editor, setEditor] = useState<{
@@ -110,29 +116,40 @@ function MuseumSetup() {
     return (<div className="space-y-4">
       <header className="space-y-2">
         <div className="flex items-center justify-between gap-3 text-xs">
-          <Link to="/dashboard/museums" className="inline-flex min-h-8 items-center gap-1.5 text-muted-foreground hover:text-foreground">
-            <ArrowLeft className="size-3.5"/>{t(" All museums")}</Link>
-          <Link to="/m/$slug" params={{ slug: museum.slug }} className="inline-flex min-h-8 shrink-0 items-center gap-1.5 font-medium text-primary hover:underline">
-            {t("View public page")}<ExternalLink className="size-3.5"/></Link>
+          <Link to="/dashboard/museums" className="inline-flex min-h-10 min-w-0 items-center gap-1.5 text-muted-foreground hover:text-foreground">
+            <ArrowLeft className="size-3.5 shrink-0"/><span className="truncate">{t(" All museums")}</span></Link>
+          <div className="flex shrink-0 items-center gap-1">
+            <Button variant={tab === "stats" ? "secondary" : "ghost"} size="icon" className="size-10" aria-pressed={tab === "stats"} aria-label={t("Statistics")} title={t("Statistics")} onClick={() => setTab(tab === "stats" ? "objects" : "stats")}><BarChart3 className="size-4"/></Button>
+            <Button variant={tab === "setup" ? "secondary" : "ghost"} size="icon" className="size-10" aria-pressed={tab === "setup"} aria-label={t("Museum settings")} title={t("Museum settings")} onClick={() => setTab(tab === "setup" ? "objects" : "setup")}><Settings className="size-4"/></Button>
+            <Button asChild variant="ghost" size="icon" className="size-10">
+              <Link to="/m/$slug" params={{ slug: museum.slug }} aria-label={t("View public page")} title={t("View public page")}><ExternalLink className="size-4"/></Link>
+            </Button>
+          </div>
         </div>
-        <h1 className="font-display text-2xl break-words sm:text-4xl">{museum.title}</h1>
-        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          <Badge variant={museum.isPublic ? "default" : "secondary"} className="gap-1">
-            {museum.isPublic ? <Globe className="size-3"/> : <Lock className="size-3"/>}
-            {museum.isPublic ? t("Public") : t("Private")}
-          </Badge>
-          <span>{museum.category}</span>
-          <span>·</span>
-          <span>{t("{count} visible to visitors", { count: visibleCount })}</span>
+        <div className="relative overflow-hidden rounded-xl border border-border/80 bg-card">
+          {museum.cover && (<>
+              <img src={museum.cover} alt="" fetchPriority="high" className="absolute inset-0 size-full object-cover"/>
+              <div className="absolute inset-0 bg-linear-to-t from-background via-background/75 to-background/10"/>
+            </>)}
+          <div className={`relative space-y-1.5 px-4 pb-3 ${museum.cover ? "pt-20 sm:pt-28" : "pt-3"}`}>
+            <h1 className="font-display text-2xl break-words sm:text-4xl">{museum.title}</h1>
+            <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+              <Badge variant={museum.isPublic ? "default" : "secondary"} className="gap-1">
+                {museum.isPublic ? <Globe className="size-3"/> : <Lock className="size-3"/>}
+                {museum.isPublic ? t("Public") : t("Private")}
+              </Badge>
+              <span>{museum.category}</span>
+              <span>·</span>
+              <span>{t("{count} visible to visitors", { count: visibleCount })}</span>
+            </div>
+          </div>
         </div>
       </header>
 
-      <Tabs defaultValue="objects">
+      <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="grid grid-cols-2 sm:inline-flex">
           <TabsTrigger value="objects">{t("Objects")} ({objs.length})</TabsTrigger>
           <TabsTrigger value="collections">{t("Collections")} ({collections.length})</TabsTrigger>
-          <TabsTrigger value="stats">{t("Statistics")}</TabsTrigger>
-          <TabsTrigger value="setup">{t("Settings")}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="stats" className="mt-4"><MuseumStats museumId={museum.id}/></TabsContent>

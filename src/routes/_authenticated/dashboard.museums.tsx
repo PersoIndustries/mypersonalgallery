@@ -1,6 +1,6 @@
 import { useI18n } from '@/lib/i18n';
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Loader2, Pencil, Plus } from "lucide-react";
+import { BarChart3, Loader2, Pencil, Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ConfirmDelete } from "@/components/confirm-delete";
@@ -128,14 +128,19 @@ function DashboardMuseums() {
                   <img src={m.cover} alt="" loading="lazy" className="size-14 shrink-0 rounded object-cover sm:size-16"/>
                   <div className="min-w-0 flex-1">
                     <CardTitle className="truncate font-display text-lg sm:text-xl">{m.title}</CardTitle>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {objs.length}{t(" objects \u00B7 ")}{m.category}
-                    </p>
+                    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                      <Badge variant={m.isPublic ? "default" : "secondary"} className="shrink-0">
+                        {m.isPublic ? t("Public") : t("Private")}
+                      </Badge>
+                      <span className="min-w-0 truncate">{objs.length}{t(" objects \u00B7 ")}{m.category}</span>
+                    </div>
                   </div>
-                  <Badge variant={m.isPublic ? "default" : "secondary"} className="shrink-0">
-                    {m.isPublic ? t("Public") : t("Private")}
-                  </Badge>
-                  <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+                  <div className="flex shrink-0 items-center" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+                    <Button asChild variant="ghost" size="icon" className="size-11 sm:size-9">
+                      <Link to="/dashboard/museum/$museumId" params={{ museumId: m.id }} search={{ tab: "stats" }} aria-label={`${t("Statistics")}: ${m.title}`} title={t("Statistics")}>
+                        <BarChart3 className="size-4"/>
+                      </Link>
+                    </Button>
                     <Button variant="ghost" size="icon" className="size-11 sm:size-9" aria-label={`${t("Edit museum")}: ${m.title}`} onClick={() => openEditMuseum(m.id)}>
                       <Pencil className="size-4"/>
                     </Button>
