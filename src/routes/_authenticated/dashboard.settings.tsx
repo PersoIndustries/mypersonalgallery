@@ -3,18 +3,14 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useStore } from "@/lib/store";
-import { CountrySelect } from '@/components/country-select';
-import { useServerFn } from '@tanstack/react-start';
-import { uploadAvatar } from '@/lib/images.functions';
-import { makeAvatar } from '@/lib/resize-image';
+import { ProfileEditor } from '@/components/profile-editor';
 import { supabase } from '@/integrations/supabase/client';
-import { Activity, AlertTriangle, Boxes, Building2, ChevronRight, CircleHelp, Code2, CreditCard, FileText, Gem, LogOut, Moon, ShieldCheck, Sun, Users } from "lucide-react";
+import { Activity, AlertTriangle, Boxes, Building2, ChevronRight, CircleHelp, Code2, CreditCard, FileText, Gem, LogOut, Moon, Pencil, ShieldCheck, Sun, Users } from "lucide-react";
 const adminSections = [
     { to: "/admin", label: "Overview", icon: Activity },
     { to: "/admin/users", label: "Collectors", icon: Users },
@@ -33,30 +29,9 @@ export const Route = createFileRoute("/_authenticated/dashboard/settings")({
 function DashboardSettings() {
     const { t } = useI18n();
     const { locale, setLocale } = useI18n();
-    const { currentUser, updateProfile, theme, toggleTheme, isAdmin, logout } = useStore();
+    const { currentUser, theme, toggleTheme, isAdmin, logout } = useStore();
     const search = Route.useSearch();
-    const [form, setForm] = useState(() => ({
-        name: currentUser?.name ?? "",
-        bio: currentUser?.bio ?? "",
-        location: currentUser?.location ?? "",
-        avatar: currentUser?.avatar ?? "",
-        country: currentUser?.country ?? "",
-    }));
-    const sendAvatar = useServerFn(uploadAvatar);
-    const [uploadingAvatar, setUploadingAvatar] = useState(false);
-    const onAvatarFile = async (file: File | undefined) => {
-        if (!file || uploadingAvatar) return;
-        setUploadingAvatar(true);
-        try {
-            const fd = new FormData();
-            fd.append('file', await makeAvatar(file));
-            const { url } = await sendAvatar({ data: fd });
-            setForm(f => ({ ...f, avatar: url }));
-            await updateProfile({ avatar: url });
-            toast.success(t("Profile photo updated"));
-        } catch (e) { toast.error(e instanceof Error ? e.message : 'Upload failed'); }
-        finally { setUploadingAvatar(false); }
-    };
+    const [editing, setEditing] = useState(false);
     const [oldPassword, setOldPassword] = useState('');
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
@@ -101,51 +76,31 @@ function DashboardSettings() {
       </nav>
 
       {tab === 'profile' && <>
-      <Card>
-        <CardHeader className="flex-row flex-wrap items-center gap-4 space-y-0">
-          <Avatar className="size-16">
-            <AvatarImage src={form.avatar} alt={form.name}/>
-            <AvatarFallback>{form.name.slice(0, 2)}</AvatarFallback>
-          </Avatar>
-          <div>
-            <CardTitle className="font-display text-xl">{form.name || t("Unnamed collector")}</CardTitle>
-            <p className="text-xs text-muted-foreground">{t("@")}{currentUser.username}</p>
+      <Card className="overflow-hidden">
+        {currentUser.cover && (<div className="aspect-[3/1] max-h-48 w-full overflow-hidden bg-muted">
+            <img src={currentUser.cover} alt="" className="size-full object-cover"/>
+          </div>)}
+        <CardContent className="space-y-4 p-4 sm:p-6">
+          <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-4">
+            <Avatar className={`size-16 shrink-0 ${currentUser.cover ? "-mt-10 ring-4 ring-background" : ""}`}>
+              <AvatarImage src={currentUser.avatar} alt=""/>
+              <AvatarFallback>{currentUser.name.slice(0, 2)}</AvatarFallback>
+            </Avatar>
+            <div className="min-w-0">
+              <p className="truncate font-display text-xl">{currentUser.name || t("Unnamed collector")}</p>
+              <p className="truncate text-xs text-muted-foreground">{t("@")}{currentUser.username}{currentUser.location ? ` · ${currentUser.location}` : ""}</p>
+            </div>
           </div>
-          <Button asChild variant="ghost" size="sm" className="ml-auto">
-            <Link to="/u/$username" params={{ username: currentUser.username }}>{t("View public profile")}</Link>
-          </Button>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-2"><Label htmlFor="p-country">{t("Country of origin")}</Label><CountrySelect id="p-country" value={form.country} onChange={country => setForm({ ...form, country })}/></div>
-          <div className="space-y-2">
-            <Label htmlFor="p-name">{t("Display name")}</Label>
-            <Input id="p-name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })}/>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="p-avatar">{t("Profile photo")}</Label>
-            <Input id="p-avatar" type="file" accept="image/*" disabled={uploadingAvatar} onChange={(e) => { void onAvatarFile(e.target.files?.[0]); e.target.value = ''; }}/>
-            <p className="text-xs text-muted-foreground">{uploadingAvatar ? t("Uploading…") : t("Saved instantly as a small square image; your previous photo is deleted.")}</p>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="p-location">{t("Location")}</Label>
-            <Input id="p-location" value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} placeholder={t("Antwerp, Belgium")}/>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="p-bio">{t("Bio")}</Label>
-            <Textarea id="p-bio" rows={4} value={form.bio} onChange={(e) => setForm({ ...form, bio: e.target.value })} placeholder={t("What do you collect, and why?")}/>
-          </div>
-          <div className="flex justify-end gap-2">
-            <Button variant="ghost" onClick={() => setForm({
-            name: currentUser.name,
-            bio: currentUser.bio,
-            location: currentUser.location,
-            avatar: currentUser.avatar,
-            country: currentUser.country ?? '',
-        })}>{t("Reset")}</Button>
-            <Button disabled={!form.country} onClick={() => void updateProfile(form).then(() => toast.success("Profile saved")).catch(e => toast.error(e.message))}>{t("Save changes")}</Button>
+          {currentUser.bio && <p className="line-clamp-3 text-sm leading-relaxed text-muted-foreground">{currentUser.bio}</p>}
+          <div className="grid grid-cols-2 gap-2 sm:flex">
+            <Button className="h-11 md:h-9" onClick={() => setEditing(true)}><Pencil className="size-4"/>{t("Edit profile")}</Button>
+            <Button asChild variant="outline" className="h-11 md:h-9">
+              <Link to="/u/$username" params={{ username: currentUser.username }}>{t("View public profile")}</Link>
+            </Button>
           </div>
         </CardContent>
       </Card>
+      <ProfileEditor open={editing} onOpenChange={setEditing}/>
       <Link to="/dashboard/plans" className={rowClass}><Gem className="size-4 text-primary"/><span className="min-w-0 flex-1">{t("Plans and billing")}</span><ChevronRight className="size-4 text-muted-foreground"/></Link>
       </>}
 

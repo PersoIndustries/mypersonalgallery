@@ -6,6 +6,7 @@ import {museumSchema,objectPatchSchema,profileSchema} from '../catalog.schemas';
 import {museums,objects,users} from '../mock-data';
 const url=process.env['SUPABASE_URL'];const key=process.env['SUPABASE_PUBLISHABLE_KEY'];
 test('museum mutation never accepts a caller-supplied owner',()=>{assert.equal('ownerId' in museumSchema.parse({...museums[0],ownerId:'someone-else'}),false);});
+test('profile cover accepts uploaded or http(s) images only',()=>{assert.deepEqual(profileSchema.parse({cover:'/api/public/images/a/b.webp'}),{cover:'/api/public/images/a/b.webp'});assert.deepEqual(profileSchema.parse({cover:''}),{cover:''});assert.throws(()=>profileSchema.parse({cover:'javascript:alert(1)'}));});
 test('profile mutation never accepts roles or identity',()=>{assert.deepEqual(profileSchema.parse({name:'Carlos',role:'admin',user_id:'other'}),{name:'Carlos'});});
 test('object patch cannot move records between museums',()=>{assert.equal('museumId' in objectPatchSchema.parse({museumId:'other',title:'Radio'}),false);});
 test('public catalogue exactly preserves every original record',async()=>{

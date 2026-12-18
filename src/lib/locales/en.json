@@ -752,5 +752,16 @@
   "Grid view": "Grid view",
   "Large view": "Large view",
   "Object view": "Object view",
-  "Museum settings": "Museum settings"
+  "Museum settings": "Museum settings",
+  "Edit profile": "Edit profile",
+  "Cover photo": "Cover photo",
+  "Change cover": "Change cover",
+  "Add cover": "Add cover",
+  "Remove cover": "Remove cover",
+  "Change photo": "Change photo",
+  "Search country…": "Search country…",
+  "No country found": "No country found",
+  "Unsupported image format": "Unsupported image format",
+  "Change how other collectors see you.": "Change how other collectors see you.",
+  "Image is larger than 10 MB": "Image is larger than 10 MB"
 }

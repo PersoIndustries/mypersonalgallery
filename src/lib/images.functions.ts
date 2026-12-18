@@ -1,5 +1,6 @@
 import { createServerFn } from '@tanstack/react-start';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
+import { ownImagePath } from './image-paths';
 
 export const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif'];
 export const IMAGE_MAX_BYTES = 10 * 1024 * 1024;
@@ -24,12 +25,6 @@ export const uploadObjectImage = createServerFn({ method: 'POST' })
     if (error) throw new Error(`Upload failed: ${error.message}`);
     return { url: `/api/public/images/${path}` };
   });
-
-/** Own-folder storage path behind an /api/public/images URL, or null. */
-export function ownImagePath(url: string, userId: string): string | null {
-  const m = /^\/api\/public\/images\/([0-9a-f-]{36}\/[0-9a-f-]{36}\.(?:jpg|jpeg|png|webp|gif|avif))$/i.exec(url ?? '');
-  return m && m[1]!.startsWith(`${userId}/`) ? m[1]! : null;
-}
 
 /** Replaces the profile photo (small WebP) and deletes the previous uploaded one. */
 export const uploadAvatar = createServerFn({ method: 'POST' })

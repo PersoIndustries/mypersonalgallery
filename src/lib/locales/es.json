@@ -739,5 +739,16 @@
   "Grid view": "Vista de cuadrícula",
   "Large view": "Vista grande",
   "Object view": "Vista de los objetos",
-  "Museum settings": "Ajustes del museo"
+  "Museum settings": "Ajustes del museo",
+  "Edit profile": "Editar perfil",
+  "Cover photo": "Foto de portada",
+  "Change cover": "Cambiar portada",
+  "Add cover": "Añadir portada",
+  "Remove cover": "Quitar portada",
+  "Change photo": "Cambiar foto",
+  "Search country…": "Buscar país…",
+  "No country found": "No se encontró ningún país",
+  "Unsupported image format": "Formato de imagen no admitido",
+  "Change how other collectors see you.": "Cambia cómo te ven los demás coleccionistas.",
+  "Image is larger than 10 MB": "La imagen supera los 10 MB"
 }

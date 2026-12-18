@@ -5,6 +5,8 @@ export interface User {
   name: string;
   username: string;
   avatar: string;
+  /** Wide banner shown at the top of the public profile. */
+  cover?: string;
   bio: string;
   location: string;
   country?: string | null;

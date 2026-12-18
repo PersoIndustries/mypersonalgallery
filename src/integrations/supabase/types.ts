@@ -441,6 +441,7 @@ export type Database = {
           avatar: string
           bio: string
           country: string | null
+          cover: string
           created_at: string
           id: string
           joined: string
@@ -456,6 +457,7 @@ export type Database = {
           avatar?: string
           bio?: string
           country?: string | null
+          cover?: string
           created_at?: string
           id?: string
           joined?: string
@@ -470,6 +472,7 @@ export type Database = {
           avatar?: string
           bio?: string
           country?: string | null
+          cover?: string
           created_at?: string
           id?: string
           joined?: string
