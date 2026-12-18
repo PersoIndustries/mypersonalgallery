@@ -25,24 +25,21 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
 const links = [
     { to: "/dashboard", label: "Overview", icon: LayoutDashboard },
     { to: "/dashboard/museums", label: "Museums", icon: MoonStar },
-    { to: "/dashboard/settings", label: "Settings", icon: Settings },
     { to: "/dashboard/notifications", label: "Notifications", icon: Bell },
     { to: "/dashboard/plans", label: "Plans and billing", icon: Gem },
+    { to: "/dashboard/settings", label: "Settings", icon: Settings },
 ] as const;
 function DashboardLayout() {
     const { t } = useI18n();
-    const { currentUser, ready } = useStore();
+    const { currentUser } = useStore();
     if (!currentUser) {
         return (<div className="mx-auto max-w-7xl px-4 py-24 text-center text-sm text-muted-foreground sm:px-6">{t("Loading your dashboard\u2026")}</div>);
     }
-    return (<div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-      <p className="eyebrow">{t("Collector tools")}</p>
-      <h1 className="mt-2 font-display text-4xl tracking-tight">{t("Welcome back, ")}{currentUser.name.split(" ")[0]}
-      </h1>
-
-      <div className="mt-8 grid gap-8 lg:grid-cols-[200px_1fr]">
-        <nav data-tour="nav" className="flex gap-1 overflow-x-auto lg:flex-col">
-          {links.map((l) => (<Link key={l.to} to={l.to} activeOptions={{ exact: l.to === "/dashboard" }} activeProps={{ className: "bg-primary/12 text-primary" }} className="flex shrink-0 items-center gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+    return (<div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-10">
+      <h1 className="sr-only">{t("Collector tools")}</h1>
+      <div className="grid gap-6 lg:grid-cols-[200px_1fr] lg:gap-8">
+        <nav data-tour="nav" aria-label={t("Collector tools")} className="flex flex-wrap gap-1 lg:flex-col lg:flex-nowrap">
+          {links.map((l) => (<Link key={l.to} to={l.to} activeOptions={{ exact: l.to === "/dashboard" }} activeProps={{ className: "bg-primary/12 text-primary" }} className="flex min-h-11 shrink-0 items-center gap-2 rounded-md px-3 py-2 text-sm lg:min-h-0 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
               <l.icon className="size-4"/>
               {t(l.label)}
             </Link>))}

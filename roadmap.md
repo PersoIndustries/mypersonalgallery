@@ -31,3 +31,4 @@
 - [ ] Allow-list /dashboard/welcome in Supabase URL Configuration — blocked: owner dashboard access.
 - [ ] Verify onboarding with a signed-in new account — blocked: no test sign-in available in this session.
 - [x] Botón cámara al añadir fotos (solo móvil/iPad)
+- [x] Mobile usability pass: panel greeting removed and menu reordered, delete only inside edit windows with confirmation, edit windows fit the screen, (i) hints, wrapping tabs/filters, mobile menu with language and appearance, photo swipe. Public pages verified at 360 px; signed-in panel screens and the installed app are unverified (no sign-in available here; needs a phone after deploy).

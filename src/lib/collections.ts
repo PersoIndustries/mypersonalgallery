@@ -28,3 +28,10 @@ export function addCollection(list: MuseumCollection[], name: string, id: string
   if (!n || list.some(c => c.name.toLowerCase() === n.toLowerCase())) return list;
   return [...list, { id, name: n }];
 }
+
+/** Renames a collection; blank names and names already used by another collection are refused. */
+export function renameCollection(list: MuseumCollection[], id: string, name: string): MuseumCollection[] {
+  const n = name.trim();
+  if (!n || list.some(c => c.id !== id && c.name.toLowerCase() === n.toLowerCase())) return list;
+  return list.map(c => (c.id === id ? { ...c, name: n } : c));
+}

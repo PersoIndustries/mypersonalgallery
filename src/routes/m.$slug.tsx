@@ -83,9 +83,9 @@ function MuseumPage() {
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <h2 className="font-display text-2xl">{t("The catalogue")}</h2>
-          <div className="relative w-full max-w-xs">
+          <div className="relative w-full sm:max-w-xs">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"/>
-            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("Search this museum")} className="pl-9"/>
+            <Input aria-label={t("Search this museum")} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("Search this museum")} className="h-11 pl-9 sm:h-9"/>
           </div>
         </div>
 

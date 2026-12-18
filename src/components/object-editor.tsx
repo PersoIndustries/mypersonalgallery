@@ -12,6 +12,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, } from "@/components/ui/select";
 import { useStore } from "@/lib/store";
 import { ImageUploader } from "@/components/image-uploader";
+import { InfoHint } from "@/components/info-hint";
+import { ConfirmDelete } from "@/components/confirm-delete";
 import { PLACEHOLDER_IMAGE } from "@/lib/placeholder";
 import { CATEGORIES, CONDITIONS, FEATURES, museumFeatures, type CollectionObject, type Condition, type FeatureKey, type SpecPair, } from "@/lib/types";
 interface Form {
@@ -65,7 +67,7 @@ export function ObjectEditor({ museumId, object, open, onOpenChange, }: {
     onOpenChange: (open: boolean) => void;
 }) {
     const { t } = useI18n();
-    const { getMuseum, createObject, updateObject } = useStore();
+    const { getMuseum, createObject, updateObject, deleteObject } = useStore();
     const museum = getMuseum(museumId);
     const [f, setF] = useState<Form>(() => toForm(object, museum?.category ?? CATEGORIES[0]));
     const [saving, setSaving] = useState(false);
@@ -133,21 +135,21 @@ export function ObjectEditor({ museumId, object, open, onOpenChange, }: {
       <Input id={`oe-${id}`} value={f[id] as string} placeholder={placeholder} onChange={(e) => set(id, e.target.value as never)}/>
     </div>);
     return (<Dialog open={open} onOpenChange={(next) => { if (!saving && !uploading) onOpenChange(next); }}>
-      <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-2xl">
-        <DialogHeader>
-          <DialogTitle className="font-display text-2xl">
+      <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
+        <DialogHeader className="border-b border-border/70 px-5 py-4 pr-12 text-left">
+          <DialogTitle className="font-display text-xl sm:text-2xl">
             {object ? t("Edit object") : t("Add object")}
           </DialogTitle>
-          <DialogDescription>{t("Fill in the record and decide what visitors can see.")}</DialogDescription>
+          <DialogDescription className="sr-only">{t("Fill in the record and decide what visitors can see.")}</DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-5">
-          <div className="flex items-center justify-between rounded-md border border-border/70 p-3">
-            <div>
-              <p className="text-sm font-medium">{t("Visible to visitors")}</p>
-              <p className="text-xs text-muted-foreground">{t("Hidden objects stay in your internal catalogue only.")}</p>
+        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-4">
+          <div className="flex items-center justify-between gap-2 rounded-md border border-border/70 px-3 py-2">
+            <div className="flex min-w-0 items-center gap-1">
+              <Label htmlFor="oe-visible" className="text-sm font-medium">{t("Visible to visitors")}</Label>
+              <InfoHint about={t("Visible to visitors")} text={t("Hidden objects stay in your internal catalogue only.")}/>
             </div>
-            <Switch checked={f.isVisible} onCheckedChange={(v) => set("isVisible", v)}/>
+            <Switch id="oe-visible" checked={f.isVisible} onCheckedChange={(v) => set("isVisible", v)}/>
           </div>
 
           {field("title", "Title", "SCR-536 Handie-Talkie")}
@@ -199,7 +201,7 @@ export function ObjectEditor({ museumId, object, open, onOpenChange, }: {
                   {tag}
                   <button type="button" aria-label={`${t("Remove")} ${tag}`} onClick={() => set("tags", f.tags.filter((x) => x !== tag))}><X className="size-3"/></button>
                 </span>))}
-              <input id="oe-tags" className="min-w-32 flex-1 bg-transparent py-1 text-sm outline-none" value={f.tagDraft} placeholder={t("Type a tag and press Enter")} onChange={(e) => { const v = e.target.value; if (v.endsWith(",")) setF((p) => ({ ...p, tags: addTag(p.tags, v), tagDraft: "" })); else set("tagDraft", v); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); commitTag(); } else if (e.key === "Backspace" && !f.tagDraft && f.tags.length) set("tags", f.tags.slice(0, -1)); }} onBlur={commitTag}/>
+              <input id="oe-tags" className="min-w-32 flex-1 bg-transparent py-1 text-base outline-hidden md:text-sm" value={f.tagDraft} placeholder={t("Type a tag and press Enter")} onChange={(e) => { const v = e.target.value; if (v.endsWith(",")) setF((p) => ({ ...p, tags: addTag(p.tags, v), tagDraft: "" })); else set("tagDraft", v); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); commitTag(); } else if (e.key === "Backspace" && !f.tagDraft && f.tags.length) set("tags", f.tags.slice(0, -1)); }} onBlur={commitTag}/>
             </div>
           </div>
           <div className="space-y-2">
@@ -237,8 +239,10 @@ export function ObjectEditor({ museumId, object, open, onOpenChange, }: {
           </div>
 
           <div className="rounded-md border border-border/70 p-3">
-            <p className="text-sm font-medium">{t("Public sections for this object")}</p>
-            <p className="mb-3 text-xs text-muted-foreground">{t("Sections disabled at museum level are greyed out.")}</p>
+            <div className="mb-2 flex items-center gap-1">
+              <p className="text-sm font-medium">{t("Public sections for this object")}</p>
+              <InfoHint about={t("Public sections for this object")} text={t("Sections disabled at museum level are greyed out.")}/>
+            </div>
             <div className="grid gap-2 sm:grid-cols-2">
               {FEATURES.filter((x) => !x.museumOnly).map((feat) => {
             const enabled = museumFlags[feat.key];
@@ -253,7 +257,8 @@ export function ObjectEditor({ museumId, object, open, onOpenChange, }: {
           </div>
         </div>
 
-        <DialogFooter>
+        <DialogFooter className="flex-row items-center justify-end gap-2 border-t border-border/70 px-5 py-3 sm:space-x-0">
+          {object && <ConfirmDelete disabled={saving || uploading} title={t("Delete this object?")} description={t("It will be removed from your museum and its collections.")} onConfirm={async () => { await deleteObject(object.id); toast.success(t("Object removed")); onOpenChange(false); }}/>}
           <Button variant="ghost" disabled={saving || uploading} onClick={() => onOpenChange(false)}>{t("Cancel")}</Button>
           <Button disabled={saving || uploading} onClick={() => void save()}>{(saving || uploading) && <Loader2 className="animate-spin"/>}{saving ? t("Saving…") : object ? t("Save changes") : t("Add object")}</Button>
         </DialogFooter>

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { addCollection, addTag, cleanSpecs, objectsInCollection, toggleId } from '../collections';
+import { addCollection, addTag, cleanSpecs, objectsInCollection, renameCollection, toggleId } from '../collections';
 import type { CollectionObject } from '../types';
 
 test('tags are added one by one without duplicates', () => {
@@ -24,4 +24,11 @@ test('one object can belong to several collections', () => {
 test('collection names must be unique within a museum', () => {
   const list = addCollection([], 'Radios', 'a');
   assert.equal(addCollection(list, 'radios', 'b'), list);
+});
+
+test('a collection can be renamed but not to a blank or already used name', () => {
+  const list = [{ id: 'a', name: 'General' }, { id: 'b', name: 'Radios' }];
+  assert.deepEqual(renameCollection(list, 'b', ' WWII radios '), [{ id: 'a', name: 'General' }, { id: 'b', name: 'WWII radios' }]);
+  assert.equal(renameCollection(list, 'b', 'general'), list);
+  assert.equal(renameCollection(list, 'b', '   '), list);
 });

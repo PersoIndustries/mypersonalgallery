@@ -1,9 +1,11 @@
 import { useI18n } from '@/lib/i18n';
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Loader2, Pencil, Plus, Trash2 } from "lucide-react";
+import { Loader2, Pencil, Plus } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
+import { ConfirmDelete } from "@/components/confirm-delete";
 import { CoverUpload } from "@/components/cover-upload";
+import { InfoHint } from "@/components/info-hint";
 import { ObjectEditor } from "@/components/object-editor";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -39,7 +41,7 @@ const emptyMuseum: MuseumForm = {
 function DashboardMuseums() {
     const { t } = useI18n();
     const navigate = useNavigate();
-    const { currentUser, museumsOf, objectsOf, createMuseum, updateMuseum, deleteMuseum, deleteObject } = useStore();
+    const { currentUser, museumsOf, objectsOf, createMuseum, updateMuseum, deleteMuseum } = useStore();
     const [museumDialog, setMuseumDialog] = useState<{
         id: string | null;
     } | null>(null);
@@ -98,10 +100,10 @@ function DashboardMuseums() {
         }
     };
     return (<div className="space-y-6">
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <h2 className="font-display text-2xl">{t("Museums")}</h2>
-          <p className="text-sm text-muted-foreground">{t("Create galleries and catalogue the objects inside them.")}</p>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4">
+        <div className="flex min-w-0 items-center gap-1">
+          <h2 className="truncate font-display text-2xl">{t("Museums")}</h2>
+          <InfoHint about={t("Museums")} text={t("Create galleries and catalogue the objects inside them.")}/>
         </div>
         <Button onClick={openNewMuseum}>
           <Plus className="size-4"/>{t(" New museum")}</Button>
@@ -114,23 +116,20 @@ function DashboardMuseums() {
                 const objs = objectsOf(m.id);
                 const open = expanded === m.id;
                 return (<Card key={m.id}>
-                <CardHeader role="link" tabIndex={0} aria-label={m.title} onClick={() => navigate({ to: "/dashboard/museum/$museumId", params: { museumId: m.id } })} onKeyDown={(e) => { if (e.key === "Enter") navigate({ to: "/dashboard/museum/$museumId", params: { museumId: m.id } }); }} className="cursor-pointer flex-row items-center gap-4 space-y-0 transition-colors hover:bg-muted/40">
-                  <img src={m.cover} alt={m.title} loading="lazy" className="size-16 rounded object-cover"/>
+                <CardHeader role="link" tabIndex={0} aria-label={m.title} onClick={() => navigate({ to: "/dashboard/museum/$museumId", params: { museumId: m.id } })} onKeyDown={(e) => { if (e.key === "Enter") navigate({ to: "/dashboard/museum/$museumId", params: { museumId: m.id } }); }} className="cursor-pointer flex-row items-center gap-3 space-y-0 p-4 transition-colors hover:bg-muted/40 sm:gap-4 sm:p-6">
+                  <img src={m.cover} alt="" loading="lazy" className="size-14 shrink-0 rounded object-cover sm:size-16"/>
                   <div className="min-w-0 flex-1">
-                    <CardTitle className="truncate font-display text-xl">{m.title}</CardTitle>
+                    <CardTitle className="truncate font-display text-lg sm:text-xl">{m.title}</CardTitle>
                     <p className="mt-1 text-xs text-muted-foreground">
                       {objs.length}{t(" objects \u00B7 ")}{m.category}
                     </p>
                   </div>
-                  <Badge variant={m.isPublic ? "default" : "secondary"}>
+                  <Badge variant={m.isPublic ? "default" : "secondary"} className="shrink-0">
                     {m.isPublic ? t("Public") : t("Private")}
                   </Badge>
                   <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-                    <Button variant="ghost" size="icon" onClick={() => openEditMuseum(m.id)}>
+                    <Button variant="ghost" size="icon" className="size-11 sm:size-9" aria-label={`${t("Edit museum")}: ${m.title}`} onClick={() => openEditMuseum(m.id)}>
                       <Pencil className="size-4"/>
-                    </Button>
-                    <Button variant="ghost" size="icon" onClick={() => void deleteMuseum(m.id).then(() => toast.success("Museum removed")).catch(e => toast.error(e.message))}>
-                      <Trash2 className="size-4 text-destructive"/>
                     </Button>
                   </div>
                 </CardHeader>
@@ -158,9 +157,6 @@ function DashboardMuseums() {
                           <Button asChild variant="ghost" size="sm">
                             <Link to="/o/$objectId" params={{ objectId: o.id }}>{t("Open")}</Link>
                           </Button>
-                          <Button variant="ghost" size="icon" onClick={() => void deleteObject(o.id).then(() => toast.success("Object removed")).catch(e => toast.error(e.message))}>
-                            <Trash2 className="size-4 text-destructive"/>
-                          </Button>
                         </div>)))}
                   </CardContent>)}
               </Card>);
@@ -168,14 +164,14 @@ function DashboardMuseums() {
         </div>)}
 
       <Dialog open={!!museumDialog} onOpenChange={(o) => !o && !saving && setMuseumDialog(null)}>
-        <DialogContent className="max-h-[85vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="font-display text-2xl">
+        <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0">
+          <DialogHeader className="border-b border-border/70 px-5 py-4 pr-12 text-left">
+            <DialogTitle className="font-display text-xl sm:text-2xl">
               {museumDialog?.id ? t("Edit museum") : t("New museum")}
             </DialogTitle>
-            <DialogDescription>{t("Museums group objects around a theme, era or maker.")}</DialogDescription>
+            <DialogDescription className="sr-only">{t("Museums group objects around a theme, era or maker.")}</DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
             <div className="space-y-2">
               <Label htmlFor="m-title">{t("Title")}</Label>
               <Input id="m-title" value={museumForm.title} onChange={(e) => setMuseumForm({ ...museumForm, title: e.target.value })} placeholder={t("Signals of the Front")}/>
@@ -201,12 +197,12 @@ function DashboardMuseums() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="flex items-center justify-between rounded-md border border-border/70 p-3">
-              <div>
-                <p className="text-sm font-medium">{t("Public museum")}</p>
-                <p className="text-xs text-muted-foreground">{t("Public museums appear in Explore and on your profile.")}</p>
+            <div className="flex items-center justify-between gap-2 rounded-md border border-border/70 px-3 py-2">
+              <div className="flex min-w-0 items-center gap-1">
+                <Label htmlFor="m-public" className="text-sm font-medium">{t("Public museum")}</Label>
+                <InfoHint about={t("Public museum")} text={t("Public museums appear in Explore and on your profile.")}/>
               </div>
-              <Switch checked={museumForm.isPublic} onCheckedChange={(v) => setMuseumForm({ ...museumForm, isPublic: v })}/>
+              <Switch id="m-public" checked={museumForm.isPublic} onCheckedChange={(v) => setMuseumForm({ ...museumForm, isPublic: v })}/>
             </div>
             <div className="space-y-2">
               <Label>{t("Museum atmosphere")}</Label>
@@ -223,7 +219,8 @@ function DashboardMuseums() {
               </div>
             </div>
           </div>
-          <DialogFooter>
+          <DialogFooter className="flex-row items-center justify-end gap-2 border-t border-border/70 px-5 py-3 sm:space-x-0">
+            {museumDialog?.id && <ConfirmDelete disabled={saving} title={t("Delete this museum?")} description={t("The museum and the objects inside it will be removed.")} onConfirm={async () => { const id = museumDialog.id; if (!id) return; await deleteMuseum(id); toast.success(t("Museum removed")); setMuseumDialog(null); }}/>}
             <Button variant="ghost" disabled={saving} onClick={() => setMuseumDialog(null)}>{t("Cancel")}</Button>
             <Button disabled={saving} onClick={() => void saveMuseum()}>{saving && <Loader2 className="animate-spin"/>}{saving ? t("Saving…") : t("Save museum")}</Button>
           </DialogFooter>

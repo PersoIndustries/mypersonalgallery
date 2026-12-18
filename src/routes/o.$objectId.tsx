@@ -54,7 +54,7 @@ function ObjectPage() {
             <img src={object.images[active]} alt={`${object.title} — view ${active + 1}`} className="aspect-4/3 w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"/>
           </button>
           <div className="scrollbar-thin mt-3 flex gap-3 overflow-x-auto pb-1">
-            {object.images.map((src, i) => (<button key={src} onClick={() => setActive(i)} className={`h-20 w-28 shrink-0 overflow-hidden rounded-lg border transition ${i === active
+            {object.images.map((src, i) => (<button key={src} aria-label={t("Show image {n}", { n: i + 1 })} aria-current={i === active} onClick={() => setActive(i)} className={`h-20 w-28 shrink-0 overflow-hidden rounded-lg border transition ${i === active
                 ? "border-primary"
                 : "border-border/70 opacity-60 hover:opacity-100"}`}>
                 <img src={src} alt="" className="size-full object-cover" loading="lazy"/>
@@ -135,9 +135,9 @@ function ObjectPage() {
 
             {can("specs") && <TabsContent value="specs" className="mt-5">
               <dl className="divide-y divide-border/70 overflow-hidden rounded-xl border border-border/80">
-                {object.specs.map((s) => (<div key={s.key} className="flex gap-4 px-4 py-3 text-sm odd:bg-surface/40">
-                    <dt className="w-40 shrink-0 text-muted-foreground">{s.key}</dt>
-                    <dd>{s.value}</dd>
+                {object.specs.map((s) => (<div key={s.key} className="flex flex-col gap-0.5 px-4 py-3 text-sm odd:bg-surface/40 sm:flex-row sm:gap-4">
+                    <dt className="text-xs text-muted-foreground sm:w-40 sm:shrink-0 sm:text-sm">{s.key}</dt>
+                    <dd className="min-w-0 break-words">{s.value}</dd>
                   </div>))}
               </dl>
             </TabsContent>}

@@ -1,10 +1,13 @@
 import { useI18n } from '@/lib/i18n';
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, Boxes, Eye, EyeOff, ExternalLink, FolderOpen, Globe, Lock, Pencil, Plus, Trash2, } from "lucide-react";
+import { ArrowLeft, Boxes, Eye, EyeOff, ExternalLink, FolderOpen, Globe, Lock, Pencil, Plus, } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { EmptyState } from "@/components/cards";
+import { ConfirmDelete } from "@/components/confirm-delete";
 import { CoverUpload } from "@/components/cover-upload";
+import { InfoHint } from "@/components/info-hint";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ObjectEditor } from "@/components/object-editor";
 import { MuseumStats } from "@/components/museum-stats";
 import { Badge } from "@/components/ui/badge";
@@ -16,7 +19,7 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { useStore } from "@/lib/store";
-import { addCollection, objectsInCollection, toggleId } from "@/lib/collections";
+import { addCollection, objectsInCollection, renameCollection, toggleId } from "@/lib/collections";
 import { FEATURES, museumFeatures, showFeature, type CollectionObject, type FeatureKey, MUSEUM_SKINS, type MuseumSkin, } from "@/lib/types";
 export const Route = createFileRoute("/_authenticated/dashboard/museum/$museumId")({
     head: () => ({
@@ -35,7 +38,7 @@ export const Route = createFileRoute("/_authenticated/dashboard/museum/$museumId
 function MuseumSetup() {
     const { t } = useI18n();
     const { museumId } = Route.useParams();
-    const { getMuseum, objectsOf, updateMuseum, updateObject, deleteObject, currentUser } = useStore();
+    const { getMuseum, objectsOf, updateMuseum, updateObject, currentUser } = useStore();
     const museum = getMuseum(museumId);
     const [editor, setEditor] = useState<{
         object: CollectionObject | null;
@@ -45,6 +48,7 @@ function MuseumSetup() {
     const switchLock = useRef(false);
     const [newCollection, setNewCollection] = useState("");
     const [openCollection, setOpenCollection] = useState<string | null>(null);
+    const [editCollection, setEditCollection] = useState<{ id: string; name: string } | null>(null);
     if (!museum || museum.ownerId !== currentUser?.id) {
         return (<EmptyState icon={Boxes} title={t("Museum not found")} description={t("This museum doesn't exist or isn't yours.")} action={<Button asChild variant="outline">
             <Link to="/dashboard/museums">{t("Back to museums")}</Link>
@@ -77,15 +81,22 @@ function MuseumSetup() {
         setNewCollection("");
         saveCollections(next);
     };
+    const saveCollectionName = () => {
+        if (!editCollection) return;
+        const next = renameCollection(collections, editCollection.id, editCollection.name);
+        if (next === collections) { toast.error(editCollection.name.trim() ? t("That collection already exists") : t("Give the collection a name")); return; }
+        setEditCollection(null);
+        saveCollections(next);
+    };
     const previewItems = visitorView ? objs.filter((o) => o.isVisible !== false) : objs;
     return (<div className="space-y-6">
       <Link to="/dashboard/museums" className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-3.5"/>{t(" All museums")}</Link>
 
-      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-border/70 pb-5">
+      <header className="flex flex-col gap-4 border-b border-border/70 pb-5 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
         <div className="min-w-0">
           <p className="eyebrow">{museum.category}</p>
-          <h1 className="mt-1 truncate font-display text-3xl sm:text-4xl">{museum.title}</h1>
+          <h1 className="mt-1 font-display text-2xl break-words sm:truncate sm:text-4xl">{museum.title}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
             <Badge variant={museum.isPublic ? "default" : "secondary"} className="gap-1">
               {museum.isPublic ? <Globe className="size-3"/> : <Lock className="size-3"/>}
@@ -96,7 +107,7 @@ function MuseumSetup() {
             <span>{t("{count} visible to visitors", { count: visibleCount })}</span>
           </div>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
           <Button variant="outline" asChild>
             <Link to="/m/$slug" params={{ slug: museum.slug }}>
               <ExternalLink className="size-4"/>{t("View public page")}</Link>
@@ -147,7 +158,7 @@ function MuseumSetup() {
                           <img src={o.images[0]} alt={o.title} loading="lazy" className="size-full object-cover"/>
                           {hidden && (<Badge variant="secondary" className="absolute left-2 top-2 gap-1">
                               <EyeOff className="size-3"/>{t(" Hidden")}</Badge>)}
-                          <Button size="icon" variant="secondary" className="absolute right-2 top-2 opacity-0 transition group-hover:opacity-100" onClick={() => setEditor({ object: o })} aria-label={`Edit ${o.title}`}>
+                          <Button size="icon" variant="secondary" className="absolute right-2 top-2 transition group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:hover)]:opacity-0" onClick={() => setEditor({ object: o })} aria-label={`${t("Edit")} ${o.title}`}>
                             <Pencil className="size-4"/>
                           </Button>
                         </div>
@@ -189,8 +200,7 @@ function MuseumSetup() {
                           <Switch checked={visible} disabled={pendingSwitch !== null} onCheckedChange={(v) => void saveSwitch(`object:${o.id}`, () => updateObject(o.id, { isVisible: v }))} aria-label={t("Visible to visitors")}/>
                         </label>
                         <div className="flex">
-                          <Button variant="ghost" size="icon" onClick={() => setEditor({ object: o })} aria-label={t("Edit")}><Pencil className="size-4"/></Button>
-                          <Button variant="ghost" size="icon" onClick={() => void deleteObject(o.id).then(() => toast.success(t("Object removed"))).catch(e => toast.error(e.message))} aria-label={t("Delete")}><Trash2 className="size-4 text-destructive"/></Button>
+                          <Button variant="ghost" size="icon" className="size-11 sm:size-9" onClick={() => setEditor({ object: o })} aria-label={`${t("Edit")} ${o.title}`}><Pencil className="size-4"/></Button>
                         </div>
                       </div>
                     </div>
@@ -201,7 +211,7 @@ function MuseumSetup() {
 
         {/* COLLECTIONS */}
         <TabsContent value="collections" className="mt-5 space-y-5">
-          <form className="flex max-w-lg gap-2" onSubmit={(e) => { e.preventDefault(); createCollection(); }}>
+          <form className="flex gap-2 sm:max-w-lg" onSubmit={(e) => { e.preventDefault(); createCollection(); }}>
             <Input aria-label={t("Collection name")} placeholder={t("New collection, e.g. WWII radios")} value={newCollection} maxLength={120} onChange={(e) => setNewCollection(e.target.value)}/>
             <Button type="submit" disabled={pendingSwitch !== null || !newCollection.trim()}><Plus className="size-4"/>{t("Create")}</Button>
           </form>
@@ -217,9 +227,9 @@ function MuseumSetup() {
                           <span className="font-display text-lg">{c.name}</span>
                           <Badge variant="secondary">{t("{count} objects", { count: members.length })}</Badge>
                         </button>
-                        <div className="flex gap-1">
+                        <div className="flex items-center gap-1">
                           <Button variant="outline" size="sm" onClick={() => setOpenCollection(expanded ? null : c.id)}>{expanded ? t("Done") : t("Choose objects")}</Button>
-                          <Button variant="ghost" size="icon" aria-label={t("Delete")} disabled={pendingSwitch !== null} onClick={() => { if (window.confirm(t("Delete this collection? Its objects are kept."))) saveCollections(collections.filter((x) => x.id !== c.id)); }}><Trash2 className="size-4 text-destructive"/></Button>
+                          <Button variant="ghost" size="icon" className="size-11 sm:size-9" aria-label={`${t("Edit collection")}: ${c.name}`} disabled={pendingSwitch !== null} onClick={() => setEditCollection({ id: c.id, name: c.name })}><Pencil className="size-4"/></Button>
                         </div>
                       </div>
                       {expanded && (objs.length === 0 ? <p className="mt-3 text-sm text-muted-foreground">{t("Add objects to the museum first.")}</p> : (<div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -251,8 +261,7 @@ function MuseumSetup() {
           </Card>
           <Card className="lg:col-span-2">
             <CardHeader>
-              <CardTitle className="font-display text-xl">{t("Museum atmosphere")}</CardTitle>
-              <CardDescription>{t("Choose the look visitors see in your museum and its objects.")}</CardDescription>
+              <CardTitle className="flex items-center gap-1 font-display text-xl">{t("Museum atmosphere")}<InfoHint about={t("Museum atmosphere")} text={t("Choose the look visitors see in your museum and its objects.")}/></CardTitle>
             </CardHeader>
             <CardContent className="grid gap-3 sm:grid-cols-3">
               {MUSEUM_SKINS.map((skin: MuseumSkin) => {
@@ -293,21 +302,38 @@ function MuseumSetup() {
 
           <Card>
             <CardHeader>
-              <CardTitle className="font-display text-xl">{t("Public sections")}</CardTitle>
-              <CardDescription>{t("Choose what visitors see. Disabled sections stay internal. Each object can hide more from its own editor.")}</CardDescription>
+              <CardTitle className="flex items-center gap-1 font-display text-xl">{t("Public sections")}<InfoHint about={t("Public sections")} text={t("Choose what visitors see. Disabled sections stay internal. Each object can hide more from its own editor.")}/></CardTitle>
             </CardHeader>
             <CardContent className="space-y-1">
-              {FEATURES.map((feat) => (<label key={feat.key} className="flex items-center justify-between gap-4 rounded-md px-2 py-2 hover:bg-muted/50">
-                  <span>
-                    <span className="block text-sm">{t(feat.label)}</span>
-                    <span className="block text-xs text-muted-foreground">{t(feat.hint)}</span>
+              {FEATURES.map((feat) => (<div key={feat.key} className="flex min-h-11 items-center justify-between gap-2 rounded-md px-2 hover:bg-muted/50">
+                  <span className="flex min-w-0 items-center gap-1">
+                    <Label htmlFor={`feat-${feat.key}`} className="text-sm font-normal">{t(feat.label)}</Label>
+                    <InfoHint about={t(feat.label)} text={t(feat.hint)}/>
                   </span>
-                  <Switch checked={flags[feat.key]} disabled={pendingSwitch !== null} onCheckedChange={(v) => setFlag(feat.key, v)}/>
-                </label>))}
+                  <Switch id={`feat-${feat.key}`} checked={flags[feat.key]} disabled={pendingSwitch !== null} onCheckedChange={(v) => setFlag(feat.key, v)}/>
+                </div>))}
             </CardContent>
           </Card>
         </TabsContent>
       </Tabs>
+
+      <Dialog open={!!editCollection} onOpenChange={(o) => { if (!o) setEditCollection(null); }}>
+        <DialogContent>
+          <DialogHeader className="pr-8 text-left">
+            <DialogTitle className="font-display text-xl">{t("Edit collection")}</DialogTitle>
+            <DialogDescription className="sr-only">{t("Rename or delete this collection.")}</DialogDescription>
+          </DialogHeader>
+          <form id="collection-form" className="space-y-2" onSubmit={(e) => { e.preventDefault(); saveCollectionName(); }}>
+            <Label htmlFor="c-name">{t("Collection name")}</Label>
+            <Input id="c-name" maxLength={120} value={editCollection?.name ?? ""} onChange={(e) => setEditCollection((c) => (c ? { ...c, name: e.target.value } : c))}/>
+          </form>
+          <DialogFooter className="flex-row items-center justify-end gap-2 sm:space-x-0">
+            <ConfirmDelete title={t("Delete this collection?")} description={t("Its objects are kept in the museum.")} onConfirm={async () => { const id = editCollection?.id; if (!id) return; await updateMuseum(museum.id, { collections: collections.filter((x) => x.id !== id) }); toast.success(t("Collection deleted")); setEditCollection(null); }}/>
+            <Button type="button" variant="ghost" onClick={() => setEditCollection(null)}>{t("Cancel")}</Button>
+            <Button type="submit" form="collection-form">{t("Save changes")}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <ObjectEditor museumId={museum.id} object={editor?.object ?? null} open={!!editor} onOpenChange={(o) => !o && setEditor(null)}/>
     </div>);
