@@ -494,7 +494,6 @@
   "Share your museum link": "Comparte el enlace de tu museo",
   "Discover the plans": "Conoce los planes",
   "Your collector menu": "Tu menú de coleccionista",
-  "Move between your overview, museums, settings, notifications and plans from here.": "Desde aquí vas a tu resumen, museos, ajustes, notificaciones y planes.",
   "Your progress": "Tu progreso",
   "Follow these steps to open your museum to the world. They tick themselves as you go.": "Sigue estos pasos para abrir tu museo al mundo. Se marcan solos a medida que avanzas.",
   "Create museums, choose which sections visitors see and catalogue your objects.": "Crea museos, elige qué secciones ven los visitantes y cataloga tus objetos.",
@@ -723,5 +722,16 @@
   "Rename or delete this collection.": "Cambia el nombre de esta colección o elimínala.",
   "Give the collection a name": "Ponle un nombre a la colección",
   "Collection deleted": "Colección eliminada",
-  "Show image {n}": "Ver imagen {n}"
+  "Show image {n}": "Ver imagen {n}",
+  "Profile": "Perfil",
+  "Language and theme": "Idioma y tema",
+  "Administrator": "Administrador",
+  "Home": "Inicio",
+  "Main navigation": "Navegación principal",
+  "Theme": "Tema",
+  "Platform administration": "Administración de la plataforma",
+  "Only you and other administrators see this tab.": "Solo tú y el resto de administradores veis esta pestaña.",
+  "Password and privacy": "Contraseña y privacidad",
+  "Move between your panel, your museums, exploring and your profile from here.": "Muévete entre tu panel, tus museos, explorar y tu perfil desde aquí.",
+  "Profile sections": "Secciones del perfil"
 }

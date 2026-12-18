@@ -2,7 +2,7 @@ import { useI18n } from '@/lib/i18n';
 import { createFileRoute, useNavigate, Link } from '@tanstack/react-router';
 import { MoonStar, MailCheck, Eye, EyeOff } from 'lucide-react';
 import { usernameIssue } from '@/lib/onboarding';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { countryFromLocale, suggestUsername } from '@/lib/onboarding';
 import { countryCodes } from '@/lib/platform-rules';
 import { toast } from 'sonner';
@@ -35,7 +35,8 @@ function AuthPage() {
     const [busy, setBusy] = useState(false);
     const cooldown = useResetCooldown();
     const [notice, setNotice] = useState('');
-    const submit = async (e: React.FormEvent, register: boolean) => { e.preventDefault(); setBusy(true); setNotice(''); try {
+    const submitting = useRef(false);
+    const submit = async (e: React.FormEvent, register: boolean) => { e.preventDefault(); submitting.current = true; setBusy(true); setNotice(''); try {
         if (register) {
             const signedIn = await signup(name, username, email, password, country);
             if (!signedIn) {
@@ -52,6 +53,7 @@ function AuthPage() {
         toast.error(e instanceof Error ? e.message : 'Unable to sign in');
     }
     finally {
+        submitting.current = false;
         setBusy(false);
     } };
     const resend = async () => { if (cooldown.left > 0) return; setBusy(true); try {
@@ -82,7 +84,8 @@ function AuthPage() {
     finally {
         setBusy(false);
     } };
-    useEffect(() => { if (currentUser && sessionStorage.getItem('mc-oauth')) { sessionStorage.removeItem('mc-oauth'); void navigate({ to: '/dashboard' }); } }, [currentUser, navigate]);
+    // Anyone who is already signed in (returning from Google included) goes straight to the panel.
+    useEffect(() => { if (currentUser && !submitting.current) { sessionStorage.removeItem('mc-oauth'); void navigate({ to: '/dashboard', replace: true }); } }, [currentUser, navigate]);
     const google = async () => { setBusy(true); try {
         sessionStorage.setItem('mc-oauth', '1');
         const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin + '/auth' } });

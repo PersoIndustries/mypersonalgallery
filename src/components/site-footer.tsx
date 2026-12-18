@@ -23,7 +23,7 @@ export function SiteFooter() {
             <p className="eyebrow">{t("Curate")}</p>
             <Link to="/dashboard" className="block text-muted-foreground hover:text-foreground">{t("Dashboard")}</Link>
             <Link to="/dashboard/museums" className="block text-muted-foreground hover:text-foreground">{t("My museums")}</Link>
-            <Link to="/dashboard/settings" className="block text-muted-foreground hover:text-foreground">{t("Settings")}</Link>
+            <Link to="/dashboard/settings" className="block text-muted-foreground hover:text-foreground">{t("Profile")}</Link>
             <Link to="/dashboard/plans" className="block text-muted-foreground hover:text-foreground">{t("Museum plans")}</Link>
           </div>
           <div className="space-y-3">

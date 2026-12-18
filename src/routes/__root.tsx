@@ -1,15 +1,16 @@
 import { useI18n } from '@/lib/i18n';
 import {I18nProvider} from '@/lib/i18n';
 import { QueryClient, QueryClientProvider, useSuspenseQuery } from "@tanstack/react-query";
-import { Outlet, Link, createRootRouteWithContext, useRouter, HeadContent, Scripts, type ErrorComponentProps, } from "@tanstack/react-router";
+import { Outlet, Link, createRootRouteWithContext, useRouter, useNavigate, HeadContent, Scripts, type ErrorComponentProps, } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { installImageFallback } from "@/lib/placeholder";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { publicCatalogQuery } from "@/lib/public-catalog-query";
-import { StoreProvider } from "@/lib/store";
+import { StoreProvider, useStore } from "@/lib/store";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
+import { BottomNav } from "@/components/bottom-nav";
 import { Toaster } from "@/components/ui/sonner";
 import { WifiOff } from "lucide-react";
 
@@ -27,10 +28,23 @@ function ConnectionBanner() {
         };
     }, []);
     if (!offline) return null;
-    return (<div role="status" className="fixed inset-x-4 bottom-4 z-50 mx-auto flex max-w-xl items-center gap-3 rounded-lg border border-border bg-card px-4 py-3 text-sm text-card-foreground shadow-lg">
+    return (<div role="status" className="fixed inset-x-4 bottom-20 z-50 mx-auto flex max-w-xl md:bottom-4 items-center gap-3 rounded-lg border border-border bg-card px-4 py-3 text-sm text-card-foreground shadow-lg">
       <WifiOff className="size-5 shrink-0 text-primary" aria-hidden="true"/>
       <span>{t("You're offline. You can browse loaded pages; reconnect to refresh or save changes.")}</span>
     </div>);
+}
+/** A signed-in collector who opens the app on the public home goes straight to their panel. */
+function EntryRedirect() {
+    const { currentUser } = useStore();
+    const navigate = useNavigate();
+    const openedOnHome = useRef(false);
+    useEffect(() => { openedOnHome.current = window.location.pathname === "/"; }, []);
+    useEffect(() => {
+        if (!currentUser || !openedOnHome.current) return;
+        openedOnHome.current = false;
+        if (window.location.pathname === "/") void navigate({ to: "/dashboard", replace: true });
+    }, [currentUser, navigate]);
+    return null;
 }
 function NotFoundComponent() {
     const { t } = useI18n();
@@ -149,7 +163,7 @@ function RootComponent() {
     const { data: catalog } = useSuspenseQuery(publicCatalogQuery, queryClient);
     return (<QueryClientProvider client={queryClient}>
       <StoreProvider initialCatalog={catalog}>
-        <div className="flex min-h-screen flex-col">
+        <div className="flex min-h-screen flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0">
           <SiteHeader />
           <main className="flex-1">
             {/* Required: nested routes render here. */}
@@ -157,8 +171,10 @@ function RootComponent() {
           </main>
           <SiteFooter />
         </div>
+        <BottomNav />
+        <EntryRedirect />
         <ConnectionBanner />
-        <Toaster position="bottom-right"/>
+        <Toaster position="bottom-right" mobileOffset={{ bottom: 84 }}/>
       </StoreProvider>
     </QueryClientProvider>);
 }

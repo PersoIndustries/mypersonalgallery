@@ -490,7 +490,6 @@
   "Share your museum link": "Share your museum link",
   "Discover the plans": "Discover the plans",
   "Your collector menu": "Your collector menu",
-  "Move between your overview, museums, settings, notifications and plans from here.": "Move between your overview, museums, settings, notifications and plans from here.",
   "Your progress": "Your progress",
   "Follow these steps to open your museum to the world. They tick themselves as you go.": "Follow these steps to open your museum to the world. They tick themselves as you go.",
   "Create museums, choose which sections visitors see and catalogue your objects.": "Create museums, choose which sections visitors see and catalogue your objects.",
@@ -736,5 +735,16 @@
   "Rename or delete this collection.": "Rename or delete this collection.",
   "Give the collection a name": "Give the collection a name",
   "Collection deleted": "Collection deleted",
-  "Show image {n}": "Show image {n}"
+  "Show image {n}": "Show image {n}",
+  "Profile": "Profile",
+  "Language and theme": "Language and theme",
+  "Administrator": "Administrator",
+  "Home": "Home",
+  "Main navigation": "Main navigation",
+  "Theme": "Theme",
+  "Platform administration": "Platform administration",
+  "Only you and other administrators see this tab.": "Only you and other administrators see this tab.",
+  "Password and privacy": "Password and privacy",
+  "Move between your panel, your museums, exploring and your profile from here.": "Move between your panel, your museums, exploring and your profile from here.",
+  "Profile sections": "Profile sections"
 }
