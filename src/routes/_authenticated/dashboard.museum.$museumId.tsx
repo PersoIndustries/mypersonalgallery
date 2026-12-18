@@ -1,7 +1,7 @@
 import { useI18n } from '@/lib/i18n';
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, Boxes, Eye, EyeOff, ExternalLink, FolderOpen, Globe, Lock, Pencil, Plus, } from "lucide-react";
-import { useRef, useState } from "react";
+import { ArrowLeft, Boxes, Eye, EyeOff, ExternalLink, FolderOpen, Globe, LayoutGrid, List, Lock, Pencil, Plus, Square, } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { EmptyState } from "@/components/cards";
 import { ConfirmDelete } from "@/components/confirm-delete";
@@ -20,7 +20,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { useStore } from "@/lib/store";
 import { addCollection, objectsInCollection, renameCollection, toggleId } from "@/lib/collections";
-import { FEATURES, museumFeatures, showFeature, type CollectionObject, type FeatureKey, MUSEUM_SKINS, type MuseumSkin, } from "@/lib/types";
+import { FEATURES, museumFeatures, type CollectionObject, type FeatureKey, MUSEUM_SKINS, type MuseumSkin, } from "@/lib/types";
 export const Route = createFileRoute("/_authenticated/dashboard/museum/$museumId")({
     head: () => ({
         meta: [
@@ -35,6 +35,13 @@ export const Route = createFileRoute("/_authenticated/dashboard/museum/$museumId
     }),
     component: MuseumSetup,
 });
+type ObjectView = "list" | "grid" | "large";
+const VIEW_KEY = "mooncollector.museumView";
+const OBJECT_VIEWS = [
+    { id: "list", label: "List view", icon: List },
+    { id: "grid", label: "Grid view", icon: LayoutGrid },
+    { id: "large", label: "Large view", icon: Square },
+] as const;
 function MuseumSetup() {
     const { t } = useI18n();
     const { museumId } = Route.useParams();
@@ -43,7 +50,19 @@ function MuseumSetup() {
     const [editor, setEditor] = useState<{
         object: CollectionObject | null;
     } | null>(null);
-    const [visitorView, setVisitorView] = useState(false);
+    const [view, setView] = useState<ObjectView>("grid");
+    useEffect(() => {
+        try {
+            const saved = localStorage.getItem(VIEW_KEY);
+            if (saved === "list" || saved === "grid" || saved === "large") setView(saved);
+        }
+        catch { /* storage blocked: keep the default view */ }
+    }, []);
+    const chooseView = (next: ObjectView) => {
+        setView(next);
+        try { localStorage.setItem(VIEW_KEY, next); }
+        catch { /* storage blocked: the choice lasts for this visit */ }
+    };
     const [pendingSwitch, setPendingSwitch] = useState<string | null>(null);
     const switchLock = useRef(false);
     const [newCollection, setNewCollection] = useState("");
@@ -88,120 +107,82 @@ function MuseumSetup() {
         setEditCollection(null);
         saveCollections(next);
     };
-    const previewItems = visitorView ? objs.filter((o) => o.isVisible !== false) : objs;
-    return (<div className="space-y-6">
-      <Link to="/dashboard/museums" className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="size-3.5"/>{t(" All museums")}</Link>
-
-      <header className="flex flex-col gap-4 border-b border-border/70 pb-5 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
-        <div className="min-w-0">
-          <p className="eyebrow">{museum.category}</p>
-          <h1 className="mt-1 font-display text-2xl break-words sm:truncate sm:text-4xl">{museum.title}</h1>
-          <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-            <Badge variant={museum.isPublic ? "default" : "secondary"} className="gap-1">
-              {museum.isPublic ? <Globe className="size-3"/> : <Lock className="size-3"/>}
-              {museum.isPublic ? t("Public") : t("Private")}
-            </Badge>
-            <span>{t("{count} objects", { count: objs.length })}</span>
-            <span>·</span>
-            <span>{t("{count} visible to visitors", { count: visibleCount })}</span>
-          </div>
+    return (<div className="space-y-4">
+      <header className="space-y-2">
+        <div className="flex items-center justify-between gap-3 text-xs">
+          <Link to="/dashboard/museums" className="inline-flex min-h-8 items-center gap-1.5 text-muted-foreground hover:text-foreground">
+            <ArrowLeft className="size-3.5"/>{t(" All museums")}</Link>
+          <Link to="/m/$slug" params={{ slug: museum.slug }} className="inline-flex min-h-8 shrink-0 items-center gap-1.5 font-medium text-primary hover:underline">
+            {t("View public page")}<ExternalLink className="size-3.5"/></Link>
         </div>
-        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-          <Button variant="outline" asChild>
-            <Link to="/m/$slug" params={{ slug: museum.slug }}>
-              <ExternalLink className="size-4"/>{t("View public page")}</Link>
-          </Button>
-          <Button onClick={() => setEditor({ object: null })}>
-            <Plus className="size-4"/>{t("Add object")}</Button>
+        <h1 className="font-display text-2xl break-words sm:text-4xl">{museum.title}</h1>
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          <Badge variant={museum.isPublic ? "default" : "secondary"} className="gap-1">
+            {museum.isPublic ? <Globe className="size-3"/> : <Lock className="size-3"/>}
+            {museum.isPublic ? t("Public") : t("Private")}
+          </Badge>
+          <span>{museum.category}</span>
+          <span>·</span>
+          <span>{t("{count} visible to visitors", { count: visibleCount })}</span>
         </div>
       </header>
 
       <Tabs defaultValue="objects">
-        <TabsList>
+        <TabsList className="grid grid-cols-2 sm:inline-flex">
           <TabsTrigger value="objects">{t("Objects")} ({objs.length})</TabsTrigger>
           <TabsTrigger value="collections">{t("Collections")} ({collections.length})</TabsTrigger>
           <TabsTrigger value="stats">{t("Statistics")}</TabsTrigger>
-          <TabsTrigger value="preview">{t("Preview")}</TabsTrigger>
           <TabsTrigger value="setup">{t("Settings")}</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="stats" className="mt-5"><MuseumStats museumId={museum.id}/></TabsContent>
-
-        {/* PREVIEW */}
-        <TabsContent value="preview" className="mt-5 space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-muted-foreground">
-              {visitorView
-            ? t("Showing exactly what visitors see.") : t("Showing everything, hidden items are marked.")}
-            </p>
-            <label className="flex items-center gap-2 text-sm">{t("Visitor view")}<Switch checked={visitorView} onCheckedChange={setVisitorView}/>
-            </label>
-          </div>
-          {visitorView && !museum.isPublic ? (<EmptyState icon={Lock} title={t("This museum is private")} description={t("Visitors can't see it. Switch it to public to open the doors.")}/>) : (<div className="overflow-hidden rounded-xl border border-border/80">
-              <div className="relative">
-                <img src={museum.cover} alt="" className="absolute inset-0 size-full object-cover opacity-25"/>
-                <div className="absolute inset-0 bg-gradient-to-t from-background via-background/85 to-background/50"/>
-                <div className="relative p-8">
-                  <Badge variant="secondary">{museum.category}</Badge>
-                  <h3 className="mt-3 font-display text-3xl">{museum.title}</h3>
-                  {(flags.description || !visitorView) && (<p className={`mt-2 max-w-2xl text-sm text-muted-foreground ${flags.description ? "" : "line-through opacity-50"}`}>
-                      {museum.description}
-                    </p>)}
-                </div>
-              </div>
-              {previewItems.length === 0 ? (<p className="p-10 text-center text-sm text-muted-foreground">{t("No visible objects yet.")}</p>) : (<div className="grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-3">
-                  {previewItems.map((o) => {
-                    const hidden = o.isVisible === false;
-                    return (<div key={o.id} className={`group overflow-hidden rounded-lg border border-border/80 bg-card ${hidden ? "opacity-50" : ""}`}>
-                        <div className="relative aspect-4/3 overflow-hidden bg-muted">
-                          <img src={o.images[0]} alt={o.title} loading="lazy" className="size-full object-cover"/>
-                          {hidden && (<Badge variant="secondary" className="absolute left-2 top-2 gap-1">
-                              <EyeOff className="size-3"/>{t(" Hidden")}</Badge>)}
-                          <Button size="icon" variant="secondary" className="absolute right-2 top-2 transition group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:hover)]:opacity-0" onClick={() => setEditor({ object: o })} aria-label={`${t("Edit")} ${o.title}`}>
-                            <Pencil className="size-4"/>
-                          </Button>
-                        </div>
-                        <div className="p-3">
-                          <p className="eyebrow">
-                            {o.year}{t(" \u00B7 ")}{o.manufacturer.split(" ")[0]}
-                          </p>
-                          <p className="mt-1 font-display text-lg leading-snug">{o.title}</p>
-                          {showFeature(museum, o, "description") && (<p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
-                              {o.description}
-                            </p>)}
-                          {showFeature(museum, o, "price") && o.price && (<p className="mt-2 text-xs text-primary">{t("\u2248 ")}{o.price}</p>)}
-                        </div>
-                      </div>);
-                })}
-                </div>)}
-            </div>)}
-        </TabsContent>
+        <TabsContent value="stats" className="mt-4"><MuseumStats museumId={museum.id}/></TabsContent>
 
         {/* OBJECTS */}
-        <TabsContent value="objects" className="mt-5">
-          {objs.length === 0 ? (<EmptyState icon={Boxes} title={t("This gallery is empty")} description={t("Add your first object to start the catalogue.")} action={<Button onClick={() => setEditor({ object: null })}><Plus className="size-4"/>{t("Add object")}</Button>}/>) : (<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <TabsContent value="objects" className="mt-4 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div role="group" aria-label={t("Object view")} className="inline-flex rounded-lg bg-muted p-1">
+              {OBJECT_VIEWS.map(({ id, label, icon: Icon }) => (<button key={id} type="button" aria-pressed={view === id} aria-label={t(label)} title={t(label)} onClick={() => chooseView(id)} className={`inline-flex size-10 items-center justify-center rounded-md transition sm:size-8 ${view === id ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
+                  <Icon className="size-4"/>
+                </button>))}
+            </div>
+            <Button onClick={() => setEditor({ object: null })}><Plus className="size-4"/>{t("Add object")}</Button>
+          </div>
+          {objs.length === 0 ? (<EmptyState icon={Boxes} title={t("This gallery is empty")} description={t("Add your first object to start the catalogue.")}/>) : view === "list" ? (<ul data-object-view="list" className="divide-y divide-border/60 overflow-hidden rounded-lg border border-border/80 bg-card">
               {objs.map((o) => {
             const visible = o.isVisible !== false;
-            return (<div key={o.id} className="group overflow-hidden rounded-lg border border-border/80 bg-card">
-                    <button type="button" onClick={() => setEditor({ object: o })} className="relative block aspect-4/3 w-full overflow-hidden bg-muted" aria-label={`${t("Edit")} ${o.title}`}>
+            return (<li key={o.id} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 p-2">
+                    <button type="button" onClick={() => setEditor({ object: o })} className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-3 text-left" aria-label={`${t("Edit")} ${o.title}`}>
+                      <img src={o.images[0]} alt="" loading="lazy" className={`size-13 shrink-0 rounded-md bg-muted object-cover ${visible ? "" : "opacity-40"}`}/>
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-medium">{o.title}</span>
+                        <span className="block truncate text-xs text-muted-foreground">{o.manufacturer || t("Unknown maker")}{t(" \u00B7 ")}{o.year || t("n.d.")}</span>
+                      </span>
+                    </button>
+                    {visible ? <Eye className="size-4 text-muted-foreground"/> : <EyeOff className="size-4 text-muted-foreground"/>}
+                    <Switch checked={visible} disabled={pendingSwitch !== null} onCheckedChange={(v) => void saveSwitch(`object:${o.id}`, () => updateObject(o.id, { isVisible: v }))} aria-label={`${t("Visible to visitors")}: ${o.title}`}/>
+                  </li>);
+        })}
+            </ul>) : (<div data-object-view={view} className={view === "grid" ? "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" : "grid gap-4 sm:grid-cols-2 lg:grid-cols-3"}>
+              {objs.map((o) => {
+            const visible = o.isVisible !== false;
+            const compact = view === "grid";
+            return (<div key={o.id} className="group min-w-0 overflow-hidden rounded-lg border border-border/80 bg-card">
+                    <button type="button" onClick={() => setEditor({ object: o })} className={`relative block w-full overflow-hidden bg-muted ${compact ? "aspect-square" : "aspect-4/3"}`} aria-label={`${t("Edit")} ${o.title}`}>
                       <img src={o.images[0]} alt={o.title} loading="lazy" className={`size-full object-cover transition group-hover:scale-[1.02] ${visible ? "" : "opacity-40"}`}/>
                       {!visible && (<Badge variant="secondary" className="absolute left-2 top-2 gap-1"><EyeOff className="size-3"/>{t("Hidden")}</Badge>)}
                     </button>
-                    <div className="space-y-3 p-3">
+                    <div className={compact ? "space-y-1 p-2" : "space-y-3 p-3"}>
                       <div className="min-w-0">
-                        <p className="truncate font-display text-lg leading-snug">{o.title}</p>
+                        <p className={compact ? "truncate text-sm font-medium" : "truncate font-display text-lg leading-snug"}>{o.title}</p>
                         <p className="truncate text-xs text-muted-foreground">{o.manufacturer || t("Unknown maker")}{t(" \u00B7 ")}{o.year || t("n.d.")}</p>
                       </div>
-                      <div className="flex items-center justify-between gap-2 border-t border-border/60 pt-2">
+                      <div className={`flex items-center justify-between gap-2 ${compact ? "" : "border-t border-border/60 pt-2"}`}>
                         <label className="flex items-center gap-2 text-xs text-muted-foreground">
                           {visible ? <Eye className="size-4"/> : <EyeOff className="size-4"/>}
-                          {visible ? t("Visible") : t("Hidden")}
-                          <Switch checked={visible} disabled={pendingSwitch !== null} onCheckedChange={(v) => void saveSwitch(`object:${o.id}`, () => updateObject(o.id, { isVisible: v }))} aria-label={t("Visible to visitors")}/>
+                          {!compact && (visible ? t("Visible") : t("Hidden"))}
+                          <Switch checked={visible} disabled={pendingSwitch !== null} onCheckedChange={(v) => void saveSwitch(`object:${o.id}`, () => updateObject(o.id, { isVisible: v }))} aria-label={`${t("Visible to visitors")}: ${o.title}`}/>
                         </label>
-                        <div className="flex">
-                          <Button variant="ghost" size="icon" className="size-11 sm:size-9" onClick={() => setEditor({ object: o })} aria-label={`${t("Edit")} ${o.title}`}><Pencil className="size-4"/></Button>
-                        </div>
+                        <Button variant="ghost" size="icon" className="size-11 sm:size-9" onClick={() => setEditor({ object: o })} aria-label={`${t("Edit")} ${o.title}`}><Pencil className="size-4"/></Button>
                       </div>
                     </div>
                   </div>);
@@ -210,7 +191,7 @@ function MuseumSetup() {
         </TabsContent>
 
         {/* COLLECTIONS */}
-        <TabsContent value="collections" className="mt-5 space-y-5">
+        <TabsContent value="collections" className="mt-4 space-y-4">
           <form className="flex gap-2 sm:max-w-lg" onSubmit={(e) => { e.preventDefault(); createCollection(); }}>
             <Input aria-label={t("Collection name")} placeholder={t("New collection, e.g. WWII radios")} value={newCollection} maxLength={120} onChange={(e) => setNewCollection(e.target.value)}/>
             <Button type="submit" disabled={pendingSwitch !== null || !newCollection.trim()}><Plus className="size-4"/>{t("Create")}</Button>
@@ -246,7 +227,7 @@ function MuseumSetup() {
         </TabsContent>
 
         {/* SETUP */}
-        <TabsContent value="setup" className="mt-5 grid gap-6 lg:grid-cols-2">
+        <TabsContent value="setup" className="mt-4 grid gap-4 lg:grid-cols-2">
           <Card className="lg:col-span-2">
             <CardContent className="flex flex-wrap items-center justify-between gap-4 pt-6">
               <div className="flex items-start gap-3">

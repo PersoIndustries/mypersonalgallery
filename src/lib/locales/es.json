@@ -734,5 +734,9 @@
   "Password and privacy": "Contraseña y privacidad",
   "Move between your panel, your museums, exploring and your profile from here.": "Muévete entre tu panel, tus museos, explorar y tu perfil desde aquí.",
   "Profile sections": "Secciones del perfil",
-  "Quick actions": "Accesos rápidos"
+  "Quick actions": "Accesos rápidos",
+  "List view": "Vista de lista",
+  "Grid view": "Vista de cuadrícula",
+  "Large view": "Vista grande",
+  "Object view": "Vista de los objetos"
 }
