@@ -21,14 +21,14 @@ export function MuseumCard({ museum, owner, count, }: {
           {museum.category}
         </Badge>
       </div>
-      <div className="flex flex-1 flex-col p-5">
+      <div className="flex flex-1 flex-col p-4 sm:p-5">
         <h3 className="font-display text-xl leading-tight transition-colors group-hover:text-primary">
           {museum.title}
         </h3>
         {flags.description && <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
           {museum.description}
         </p>}
-        <div className="mt-4 flex items-center justify-between border-t border-border/70 pt-4">
+        <div className="mt-3 flex items-center justify-between border-t border-border/70 pt-3 sm:mt-4 sm:pt-4">
           {flags.curator && owner ? (<span className="flex items-center gap-2 text-xs text-muted-foreground">
               <Avatar className="size-6">
                 <AvatarImage src={owner.avatar} alt={owner.name}/>
@@ -53,17 +53,17 @@ export function ObjectCard({ object }: {
         <img src={object.images[0]} alt={object.title} loading="lazy" className="size-full object-cover transition-transform duration-700 group-hover:scale-[1.06]"/>
         <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-card to-transparent"/>
       </div>
-      <div className="flex flex-1 flex-col p-4">
-        <p className="eyebrow">
+      <div className="flex min-w-0 flex-1 flex-col p-3 sm:p-4">
+        <p className="eyebrow truncate">
           {object.year}{t(" \u00B7 ")}{object.manufacturer.split(" ")[0]}
         </p>
-        <h3 className="mt-1.5 font-display text-lg leading-snug transition-colors group-hover:text-primary">
+        <h3 className="mt-1 line-clamp-2 font-display text-base leading-snug transition-colors group-hover:text-primary sm:mt-1.5 sm:text-lg">
           {object.title}
         </h3>
-        {showFeature(museum, object, "description") && <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+        {showFeature(museum, object, "description") && <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-muted-foreground max-sm:hidden">
           {object.description}
         </p>}
-        {showFeature(museum, object, "tags") && <div className="mt-3 flex flex-wrap gap-1.5 pt-1">
+        {showFeature(museum, object, "tags") && <div className="mt-3 hidden flex-wrap gap-1.5 pt-1 sm:flex">
           {object.tags.slice(0, 3).map((t) => (<Badge key={t} variant="outline" className="text-[10px] font-medium">
               {t}
             </Badge>))}

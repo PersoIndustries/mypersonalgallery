@@ -1,7 +1,7 @@
 import { useI18n } from '@/lib/i18n';
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Loader2, Pencil, Plus } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import { CoverUpload } from "@/components/cover-upload";
@@ -19,6 +19,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, } from "
 import { useStore } from "@/lib/store";
 import { CATEGORIES, MUSEUM_SKINS, type CollectionObject, type MuseumSkin } from "@/lib/types";
 export const Route = createFileRoute("/_authenticated/dashboard/museums")({
+    validateSearch: (s: Record<string, unknown>): { new?: boolean } => (s["new"] === true || s["new"] === "true" ? { new: true } : {}),
     head: () => ({ meta: [{ property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { title: "Manage museums — Moon Collector" }, { name: "description", content: "Manage museums." }, { property: "og:title", content: "Manage museums — Moon Collector" }, { property: "og:description", content: "Manage museums." }, { name: "robots", content: "noindex" }] }),
     component: DashboardMuseums,
 });
@@ -51,6 +52,13 @@ function DashboardMuseums() {
     const [expanded, setExpanded] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
     const saveLock = useRef(false);
+    const { new: startNew } = Route.useSearch();
+    useEffect(() => {
+        if (!startNew) return;
+        setMuseumForm(emptyMuseum);
+        setMuseumDialog({ id: null });
+        void navigate({ to: "/dashboard/museums", replace: true });
+    }, [startNew, navigate]);
     if (!currentUser)
         return null;
     const myMuseums = museumsOf(currentUser.id);

@@ -1,8 +1,19 @@
 import { useI18n } from '@/lib/i18n';
 import { Link } from "@tanstack/react-router";
+import { useStore } from "@/lib/store";
 export function SiteFooter() {
     const { t } = useI18n();
-    return (<footer className="mt-24 border-t border-border/70">
+    const { currentUser } = useStore();
+    return (<>
+    {!currentUser && (<footer className="mt-10 border-t border-border/70 px-4 py-4 text-center text-xs text-muted-foreground md:hidden">
+      <nav aria-label={t("Legal")} className="flex flex-wrap items-center justify-center gap-x-4">
+        <Link to="/privacy" className="flex min-h-11 items-center hover:text-foreground">{t("Privacy policy")}</Link>
+        <Link to="/terms" className="flex min-h-11 items-center hover:text-foreground">{t("Terms of use")}</Link>
+        <Link to="/help" className="flex min-h-11 items-center hover:text-foreground">{t("Help")}</Link>
+      </nav>
+      <p>{t("\u00A9 ")}{new Date().getFullYear()}{" Moon Collector"}</p>
+    </footer>)}
+    <footer className="mt-24 hidden border-t border-border/70 md:block">
       <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-12 sm:px-6 md:flex-row md:items-start md:justify-between">
         <div className="max-w-sm">
           <div className="flex items-center gap-2.5">
@@ -35,5 +46,6 @@ export function SiteFooter() {
         </div>
       </div>
       <div className="border-t border-border/70 py-6 text-center text-xs text-muted-foreground">{t("\u00A9 ")}{new Date().getFullYear()}{t(" Moon Collector \u2014 built for collectors.")}</div>
-    </footer>);
+    </footer>
+    </>);
 }
